@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dentite — Weekly MER Dashboard</title>
+<style>
+  :root{
+    --ink:#0f2e2a; --ink-soft:#3c5a55; --muted:#6b827d;
+    --line:#e2ece9; --panel:#ffffff; --bg:#f4f8f6;
+    --teal:#0f9b8e; --teal-deep:#0b6e66;
+    --sun:#e8a13a; --coral:#e2614e; --violet:#7c6bd6;
+    --good:#10977f; --bad:#d8624f;
+    --shadow:0 1px 2px rgba(15,46,42,.06),0 8px 24px rgba(15,46,42,.06);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45;-webkit-font-smoothing:antialiased;padding:32px 20px 56px}
+  .wrap{max-width:1120px;margin:0 auto}
+
+  header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:26px}
+  .brand{display:flex;align-items:center;gap:13px}
+  .mark{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--teal),var(--teal-deep));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:20px;box-shadow:var(--shadow)}
+  .brand h1{font-size:20px;font-weight:750;letter-spacing:-.02em}
+  .brand .sub{font-size:12.5px;color:var(--muted);font-weight:500}
+  .period{text-align:right}
+  .period .label{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:650}
+  .period .range{font-size:15px;font-weight:700}
+  .period .cadence{font-size:11.5px;color:var(--teal-deep);font-weight:600;margin-top:2px}
+
+  .hero{background:linear-gradient(135deg,#0f9b8e 0%,#0b6e66 100%);border-radius:20px;padding:26px 30px;color:#fff;margin-bottom:18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:26px;align-items:center;box-shadow:0 14px 40px rgba(11,110,102,.28)}
+  .hero .mer-label{font-size:12px;letter-spacing:.1em;text-transform:uppercase;opacity:.82;font-weight:650}
+  .hero .mer-val{font-size:68px;font-weight:800;letter-spacing:-.04em;line-height:1;margin:6px 0 6px}
+  .hero .mer-val span{font-size:28px;opacity:.7;font-weight:600}
+  .wow{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.16);padding:5px 11px;border-radius:20px;font-size:12.5px;font-weight:650}
+  .hero .mer-note{font-size:13px;opacity:.9;max-width:36ch;margin-top:10px}
+  .hero-right{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:rgba(255,255,255,.18);border-radius:14px;overflow:hidden}
+  .hero-cell{background:rgba(255,255,255,.10);padding:15px 17px}
+  .hero-cell .k{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;opacity:.82;font-weight:600}
+  .hero-cell .v{font-size:23px;font-weight:750;margin-top:3px;letter-spacing:-.02em}
+  .hero-cell .d{font-size:11px;opacity:.85;margin-top:1px}
+
+  .sec-title{font-size:13px;font-weight:700;letter-spacing:.02em;color:var(--ink-soft);margin:26px 2px 13px;display:flex;align-items:center;gap:9px}
+  .sec-title .hint{font-weight:500;color:var(--muted);text-transform:none;letter-spacing:0}
+  .sec-title::after{content:"";flex:1;height:1px;background:var(--line)}
+
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+  .pad{padding:20px 22px}
+
+  /* trend table */
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:right;padding:10px 12px;white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  thead th{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:650;border-bottom:1px solid var(--line)}
+  tbody tr{border-bottom:1px solid var(--line)}
+  tbody tr:last-child{border-bottom:none}
+  tbody td{font-weight:600}
+  tbody td:first-child{font-weight:600;color:var(--ink-soft)}
+  .num{font-variant-numeric:tabular-nums}
+  .delta{font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:6px}
+  .d-up{color:var(--good);background:rgba(16,151,127,.10)}
+  .d-down{color:var(--bad);background:rgba(216,98,79,.10)}
+  .d-flat{color:var(--muted);background:var(--bg)}
+  .scroll{overflow-x:auto}
+  .totrow td{border-top:2px solid var(--line);font-weight:750;color:var(--ink)}
+  .mer-cell{font-weight:750}
+
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow)}
+  .chan{display:flex;align-items:center;gap:9px;margin-bottom:14px}
+  .dot{width:9px;height:9px;border-radius:50%}
+  .chan .name{font-weight:700;font-size:14.5px}
+  .chan .tag{margin-left:auto;font-size:10px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;padding:3px 8px;border-radius:20px;background:var(--bg);color:var(--muted)}
+  .ratio-block{margin:4px 0 12px}
+  .rlabel{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:650;margin-bottom:3px}
+  .big-ratio{font-size:32px;font-weight:800;letter-spacing:-.03em;line-height:1;display:flex;align-items:baseline;gap:9px}
+  .big-ratio small{font-size:13px;font-weight:600;color:var(--muted);letter-spacing:0}
+  .metricrow{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;border-top:1px dashed var(--line);font-size:13px}
+  .metricrow:first-of-type{border-top:none}
+  .metricrow .mk{color:var(--muted);font-weight:500}
+  .metricrow .mv{font-weight:700}
+
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow)}
+  .stat .sk{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:650}
+  .stat .sv{font-size:23px;font-weight:780;letter-spacing:-.02em;margin-top:5px}
+  .chg{font-size:11.5px;font-weight:650;margin-top:3px;display:inline-flex;align-items:center;gap:3px}
+  .up{color:var(--good)} .down{color:var(--bad)} .flat{color:var(--muted)}
+
+  .split-row{margin-bottom:18px}
+  .split-row:last-child{margin-bottom:0}
+  .split-head{display:flex;justify-content:space-between;font-size:13px;margin-bottom:7px}
+  .split-head .lbl{font-weight:700}
+  .split-head .tot{color:var(--muted);font-weight:600}
+  .bar{display:flex;height:28px;border-radius:9px;overflow:hidden;background:var(--bg)}
+  .seg{display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;min-width:0;white-space:nowrap;overflow:hidden}
+  .legend{display:flex;flex-wrap:wrap;gap:15px;margin-top:14px;padding-top:13px;border-top:1px solid var(--line)}
+  .legend .li{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink-soft);font-weight:550}
+
+  .chart-legend{display:flex;gap:18px;justify-content:flex-end;font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:4px}
+  .chart-legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+  footer{margin-top:28px;font-size:11.5px;color:var(--muted);line-height:1.7;border-top:1px solid var(--line);padding-top:16px}
+  footer b{color:var(--ink-soft);font-weight:650}
+
+  @media(max-width:780px){
+    .hero{grid-template-columns:1fr;gap:18px}
+    .grid3{grid-template-columns:1fr}
+    .grid4{grid-template-columns:1fr 1fr}
+    .hero .mer-val{font-size:56px}
+  }
+
+  /* Print / PDF */
+  @media print{
+    @page{size:1180px 1640px;margin:0}
+    body{background:#fff;padding:30px 30px 24px}
+    .wrap{max-width:none}
+    .hero{box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .panel,.card,.stat,.hero{break-inside:avoid;page-break-inside:avoid}
+    .sec-title{break-after:avoid;page-break-after:avoid}
+    tr,.split-row{break-inside:avoid;page-break-inside:avoid}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="mark">D</div>
+      <div>
+        <h1>Dentite — Weekly MER Dashboard</h1>
+        <div class="sub">Blended marketing efficiency · Meta · Google · TikTok Shop</div>
+      </div>
+    </div>
+    <div class="period">
+      <div class="label">Reporting Week</div>
+      <div class="range">Jun 8 – Jun 14, 2026</div>
+      <div class="cadence">↻ Updated weekly · vs Jun 1–7</div>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div>
+      <div class="mer-label">Blended MER</div>
+      <div class="mer-val">1.83<span>×</span></div>
+      <span class="wow">▼ 3.4% vs last week</span>
+      <div class="mer-note">$1.83 of total revenue per $1 of ad spend. Spend grew faster (+8.3%) than revenue (+4.6%), softening MER.</div>
+    </div>
+    <div class="hero-right">
+      <div class="hero-cell"><div class="k">Total Revenue</div><div class="v">$27,865</div><div class="d">▲ 4.6% WoW</div></div>
+      <div class="hero-cell"><div class="k">Total Ad Spend</div><div class="v">$15,212</div><div class="d">▲ 8.3% WoW</div></div>
+      <div class="hero-cell"><div class="k">DTC MER</div><div class="v">1.26×</div><div class="d">Shopify ÷ Meta+Google</div></div>
+      <div class="hero-cell"><div class="k">New-Customer ROAS</div><div class="v">0.96×</div><div class="d">DTC · est. ▲ from 0.70×</div></div>
+    </div>
+  </section>
+
+  <!-- WEEKLY TREND -->
+  <div class="sec-title">Weekly trend <span class="hint">— this week vs prior week (Jun 1–7)</span></div>
+  <div class="panel scroll">
+    <table>
+      <thead><tr><th>Metric</th><th>Prior week</th><th>This week</th><th>Change</th></tr></thead>
+      <tbody>
+        <tr><td>Blended MER</td><td class="num">1.90×</td><td class="num mer-cell">1.83×</td><td><span class="delta d-down">▼ 3.4%</span></td></tr>
+        <tr><td>Total revenue</td><td class="num">$26,629</td><td class="num">$27,865</td><td><span class="delta d-up">▲ 4.6%</span></td></tr>
+        <tr><td>Total ad spend</td><td class="num">$14,042</td><td class="num">$15,212</td><td><span class="delta d-flat">▲ 8.3%</span></td></tr>
+        <tr><td>DTC MER (Meta+Google)</td><td class="num">1.30×</td><td class="num">1.26×</td><td><span class="delta d-down">▼ 2.6%</span></td></tr>
+        <tr><td>New-customer ROAS (DTC, est.)</td><td class="num">0.70×</td><td class="num">0.96×</td><td><span class="delta d-up">▲ 37%</span></td></tr>
+        <tr><td>Meta — Completed Order ROAS</td><td class="num">0.53×</td><td class="num">0.80×</td><td><span class="delta d-up">▲ 50%</span></td></tr>
+        <tr><td>Google — ROAS</td><td class="num">1.39×</td><td class="num">1.66×</td><td><span class="delta d-up">▲ 19%</span></td></tr>
+        <tr><td>TikTok Shop — Ad ROI</td><td class="num">2.42×</td><td class="num">2.31×</td><td><span class="delta d-down">▼ 4.5%</span></td></tr>
+        <tr><td>Shopify orders</td><td class="num">59</td><td class="num">66</td><td><span class="delta d-up">▲ 11.9%</span></td></tr>
+        <tr><td>Avg order value (DTC)</td><td class="num">$120.64</td><td class="num">$117.36</td><td><span class="delta d-down">▼ 2.7%</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- DAILY CHART -->
+  <div class="sec-title">Daily spend &amp; blended MER</div>
+  <div class="panel pad">
+    <div class="chart-legend"><span><i style="background:var(--teal)"></i>Total ad spend</span><span><i style="background:var(--coral)"></i>Blended MER</span></div>
+    <svg viewBox="0 0 720 250" width="100%" preserveAspectRatio="xMidYMid meet" font-family="inherit">
+      <!-- gridlines -->
+      <g stroke="#e2ece9" stroke-width="1">
+        <line x1="30" y1="40" x2="690" y2="40"/>
+        <line x1="30" y1="90" x2="690" y2="90"/>
+        <line x1="30" y1="140" x2="690" y2="140"/>
+        <line x1="30" y1="190" x2="690" y2="190"/>
+      </g>
+      <!-- spend bars (scale: 2600 -> 150px, baseline 190) -->
+      <g fill="#0f9b8e" opacity="0.88">
+        <rect x="57" y="78"  width="40" height="112" rx="4"/>
+        <rect x="151" y="56" width="40" height="134" rx="4"/>
+        <rect x="246" y="68" width="40" height="122" rx="4"/>
+        <rect x="340" y="75" width="40" height="115" rx="4"/>
+        <rect x="434" y="46" width="40" height="144" rx="4"/>
+        <rect x="529" y="57" width="40" height="133" rx="4"/>
+        <rect x="623" y="72" width="40" height="118" rx="4"/>
+      </g>
+      <!-- spend labels -->
+      <g fill="#0b6e66" font-size="10.5" font-weight="700" text-anchor="middle">
+        <text x="77" y="72">$1,936</text>
+        <text x="171" y="50">$2,320</text>
+        <text x="266" y="62">$2,114</text>
+        <text x="360" y="69">$1,992</text>
+        <text x="454" y="40">$2,505</text>
+        <text x="549" y="51">$2,303</text>
+        <text x="643" y="66">$2,042</text>
+      </g>
+      <!-- MER line (scale 1.4-2.3 -> y 190..40) -->
+      <polyline fill="none" stroke="#e2614e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"
+        points="77,55 171,75 266,163 360,172 454,125 549,113 643,123"/>
+      <g fill="#e2614e">
+        <circle cx="77" cy="55" r="4"/><circle cx="171" cy="75" r="4"/><circle cx="266" cy="163" r="4"/>
+        <circle cx="360" cy="172" r="4"/><circle cx="454" cy="125" r="4"/><circle cx="549" cy="113" r="4"/><circle cx="643" cy="123" r="4"/>
+      </g>
+      <!-- MER labels -->
+      <g fill="#c1432f" font-size="10.5" font-weight="750" text-anchor="middle">
+        <text x="77" y="46">2.21×</text><text x="171" y="66">2.09×</text><text x="266" y="178">1.56×</text>
+        <text x="360" y="187">1.51×</text><text x="454" y="116">1.79×</text><text x="549" y="104">1.86×</text><text x="643" y="114">1.80×</text>
+      </g>
+      <!-- x axis -->
+      <line x1="30" y1="190" x2="690" y2="190" stroke="#c7d8d3" stroke-width="1.5"/>
+      <g fill="#6b827d" font-size="11" font-weight="600" text-anchor="middle">
+        <text x="77" y="210">Mon 8</text><text x="171" y="210">Tue 9</text><text x="266" y="210">Wed 10</text>
+        <text x="360" y="210">Thu 11</text><text x="454" y="210">Fri 12</text><text x="549" y="210">Sat 13</text><text x="643" y="210">Sun 14</text>
+      </g>
+    </svg>
+  </div>
+
+  <!-- DAILY DETAIL TABLE -->
+  <div class="sec-title">Daily breakdown <span class="hint">— spend &amp; revenue by channel</span></div>
+  <div class="panel scroll">
+    <table>
+      <thead><tr>
+        <th>Day</th>
+        <th>Meta $</th><th>Google $</th><th>TikTok $</th><th>Total spend</th>
+        <th>Shopify rev</th><th>TikTok GMV</th><th>Total rev</th><th>MER</th>
+      </tr></thead>
+      <tbody>
+        <tr><td>Mon Jun 8</td><td class="num">$506</td><td class="num">$446</td><td class="num">$984</td><td class="num">$1,936</td><td class="num">$2,105</td><td class="num">$2,179</td><td class="num">$4,284</td><td class="num mer-cell">2.21×</td></tr>
+        <tr><td>Tue Jun 9</td><td class="num">$495</td><td class="num">$597</td><td class="num">$1,228</td><td class="num">$2,320</td><td class="num">$2,072</td><td class="num">$2,777</td><td class="num">$4,849</td><td class="num mer-cell">2.09×</td></tr>
+        <tr><td>Wed Jun 10</td><td class="num">$523</td><td class="num">$414</td><td class="num">$1,177</td><td class="num">$2,114</td><td class="num">$750</td><td class="num">$2,547</td><td class="num">$3,297</td><td class="num mer-cell">1.56×</td></tr>
+        <tr><td>Thu Jun 11</td><td class="num">$483</td><td class="num">$389</td><td class="num">$1,120</td><td class="num">$1,992</td><td class="num">$711</td><td class="num">$2,299</td><td class="num">$3,010</td><td class="num mer-cell">1.51×</td></tr>
+        <tr><td>Fri Jun 12</td><td class="num">$468</td><td class="num">$261</td><td class="num">$1,775</td><td class="num">$2,505</td><td class="num">$419</td><td class="num">$4,053</td><td class="num">$4,473</td><td class="num mer-cell">1.79×</td></tr>
+        <tr><td>Sat Jun 13</td><td class="num">$447</td><td class="num">$289</td><td class="num">$1,567</td><td class="num">$2,303</td><td class="num">$766</td><td class="num">$3,520</td><td class="num">$4,286</td><td class="num mer-cell">1.86×</td></tr>
+        <tr><td>Sun Jun 14</td><td class="num">$529</td><td class="num">$292</td><td class="num">$1,221</td><td class="num">$2,042</td><td class="num">$923</td><td class="num">$2,744</td><td class="num">$3,667</td><td class="num mer-cell">1.80×</td></tr>
+        <tr class="totrow"><td>Week total</td><td class="num">$3,451</td><td class="num">$2,688</td><td class="num">$9,073</td><td class="num">$15,212</td><td class="num">$7,746</td><td class="num">$20,119</td><td class="num">$27,865</td><td class="num">1.83×</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- DAILY ROAS TABLE -->
+  <div class="sec-title">Daily ROAS by channel</div>
+  <div class="panel scroll">
+    <table>
+      <thead><tr><th>Day</th><th>Meta (Completed Order)</th><th>Google</th><th>TikTok Shop ROI</th><th>Blended MER</th></tr></thead>
+      <tbody>
+        <tr><td>Mon Jun 8</td><td class="num">2.16×</td><td class="num">2.51×</td><td class="num">2.39×</td><td class="num mer-cell">2.21×</td></tr>
+        <tr><td>Tue Jun 9</td><td class="num">0.87×</td><td class="num">2.38×</td><td class="num">2.28×</td><td class="num mer-cell">2.09×</td></tr>
+        <tr><td>Wed Jun 10</td><td class="num">0.00×</td><td class="num">1.44×</td><td class="num">2.35×</td><td class="num mer-cell">1.56×</td></tr>
+        <tr><td>Thu Jun 11</td><td class="num">0.99×</td><td class="num">1.00×</td><td class="num">2.10×</td><td class="num mer-cell">1.51×</td></tr>
+        <tr><td>Fri Jun 12</td><td class="num">0.17×</td><td class="num">0.93×</td><td class="num">2.40×</td><td class="num mer-cell">1.79×</td></tr>
+        <tr><td>Sat Jun 13</td><td class="num">0.86×</td><td class="num">0.92×</td><td class="num">2.35×</td><td class="num mer-cell">1.86×</td></tr>
+        <tr><td>Sun Jun 14</td><td class="num">0.53×</td><td class="num">1.42×</td><td class="num">2.27×</td><td class="num mer-cell">1.80×</td></tr>
+        <tr class="totrow"><td>Week</td><td class="num">0.80×</td><td class="num">1.66×</td><td class="num">2.31×</td><td class="num">1.83×</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- CHANNEL CARDS -->
+  <div class="sec-title">Channel performance <span class="hint">— week totals, WoW change</span></div>
+  <div class="grid3">
+    <div class="card">
+      <div class="chan"><span class="dot" style="background:var(--violet)"></span><span class="name">Meta Ads</span><span class="tag">DTC</span></div>
+      <div class="ratio-block"><div class="rlabel">Completed Order ROAS</div><div class="big-ratio">0.80<small>× &nbsp;<span class="up">▲ 50% WoW</span></small></div></div>
+      <div class="metricrow"><span class="mk">Spend</span><span class="mv">$3,451</span></div>
+      <div class="metricrow"><span class="mk">Completed Order value</span><span class="mv">$2,745</span></div>
+      <div class="metricrow"><span class="mk">Completed Orders</span><span class="mv">29</span></div>
+      <div class="metricrow"><span class="mk">Clicks</span><span class="mv">2,266</span></div>
+    </div>
+    <div class="card">
+      <div class="chan"><span class="dot" style="background:var(--sun)"></span><span class="name">Google Ads</span><span class="tag">DTC</span></div>
+      <div class="ratio-block"><div class="rlabel">Platform ROAS</div><div class="big-ratio">1.66<small>× &nbsp;<span class="up">▲ 19% WoW</span></small></div></div>
+      <div class="metricrow"><span class="mk">Spend</span><span class="mv">$2,688</span></div>
+      <div class="metricrow"><span class="mk">Conv. value</span><span class="mv">$4,451</span></div>
+      <div class="metricrow"><span class="mk">Conversions</span><span class="mv">37.9</span></div>
+      <div class="metricrow"><span class="mk">Clicks</span><span class="mv">1,061</span></div>
+    </div>
+    <div class="card">
+      <div class="chan"><span class="dot" style="background:var(--coral)"></span><span class="name">TikTok Shop</span><span class="tag">Cruva</span></div>
+      <div class="ratio-block"><div class="rlabel">Total GMV Ad ROI</div><div class="big-ratio">2.31<small>× &nbsp;<span class="down">▼ 4.5% WoW</span></small></div></div>
+      <div class="metricrow"><span class="mk">Ad spend</span><span class="mv">$9,073</span></div>
+      <div class="metricrow"><span class="mk">Total GMV</span><span class="mv">$20,119</span></div>
+      <div class="metricrow"><span class="mk">Units sold</span><span class="mv">407</span></div>
+      <div class="metricrow"><span class="mk">Affiliate GMV</span><span class="mv">$13,790</span></div>
+    </div>
+  </div>
+
+  <!-- NEW vs RETURNING -->
+  <div class="sec-title">New vs returning customers <span class="hint">— Shopify DTC store</span></div>
+  <div class="grid4">
+    <div class="stat"><div class="sk">New-Customer ROAS (est.)</div><div class="sv">0.96×</div><div class="chg up">▲ from 0.70× last wk</div></div>
+    <div class="stat"><div class="sk">New customers</div><div class="sv">≈ 50</div><div class="chg up">76% of orders</div></div>
+    <div class="stat"><div class="sk">Returning customers</div><div class="sv">≈ 16</div><div class="chg flat">24% of orders</div></div>
+    <div class="stat"><div class="sk">Returning-customer rate</div><div class="sv">24.2%</div><div class="chg up">▼ from 45.8% (more new)</div></div>
+  </div>
+
+  <!-- DTC STORE -->
+  <div class="sec-title">Shopify DTC store <span class="hint">— week totals</span></div>
+  <div class="grid4">
+    <div class="stat"><div class="sk">Total Sales</div><div class="sv">$7,746</div><div class="chg up">▲ 8.8% WoW</div></div>
+    <div class="stat"><div class="sk">Net Sales</div><div class="sv">$7,464</div><div class="chg up">▲ WoW</div></div>
+    <div class="stat"><div class="sk">Orders</div><div class="sv">66</div><div class="chg up">▲ 11.9% WoW</div></div>
+    <div class="stat"><div class="sk">Avg Order Value</div><div class="sv">$117.36</div><div class="chg down">▼ 2.7% WoW</div></div>
+  </div>
+
+  <!-- SPLITS -->
+  <div class="sec-title">Where spend &amp; revenue came from</div>
+  <div class="panel pad">
+    <div class="split-row">
+      <div class="split-head"><span class="lbl">Ad Spend</span><span class="tot">$15,212 total</span></div>
+      <div class="bar">
+        <div class="seg" style="background:var(--coral);width:59.6%">TikTok 60%</div>
+        <div class="seg" style="background:var(--violet);width:22.7%">Meta 23%</div>
+        <div class="seg" style="background:var(--sun);width:17.7%">Google 18%</div>
+      </div>
+    </div>
+    <div class="split-row">
+      <div class="split-head"><span class="lbl">Revenue</span><span class="tot">$27,865 total</span></div>
+      <div class="bar">
+        <div class="seg" style="background:var(--coral);width:72.2%">TikTok Shop GMV 72%</div>
+        <div class="seg" style="background:var(--teal);width:27.8%">Shopify DTC 28%</div>
+      </div>
+    </div>
+    <div class="legend">
+      <span class="li"><span class="dot" style="background:var(--coral)"></span>TikTok Shop</span>
+      <span class="li"><span class="dot" style="background:var(--violet)"></span>Meta Ads</span>
+      <span class="li"><span class="dot" style="background:var(--sun)"></span>Google Ads</span>
+      <span class="li"><span class="dot" style="background:var(--teal)"></span>Shopify DTC store</span>
+    </div>
+  </div>
+
+  <footer>
+    <b>How MER is calculated.</b> Blended MER = Total Revenue ÷ Total Ad Spend. Total Revenue = Shopify total sales ($7,746) + TikTok Shop total GMV ($20,119). Total Ad Spend = Meta ($3,451) + Google ($2,688) + TikTok Shop GMV Max ad spend ($9,073). Daily MER uses each day's revenue ÷ spend.<br>
+    <b>Meta.</b> Uses <b>only the "Completed Order" custom conversion</b> ($2,745 value / 29 orders); Page View, Cart and Checkout events are excluded. Daily ROAS = that day's Completed Order value ÷ Meta spend (Jun 10 shows $0 attributed value despite 2 logged orders — a normal attribution-window lag).<br>
+    <b>New-customer ROAS.</b> Estimated as new-customer share of Shopify orders (1 − returning-customer rate) applied to DTC sales, divided by Meta+Google spend. It is an estimate — Dentite's custom-conversion setup does not pass new/returning status to the ad platforms. Meta &amp; Google platform values are self-reported and overlap with store sales, so they are not added into total revenue.<br>
+    <b>Sources.</b> Meta Ads (act_834839459305344) · Google Ads (2627376338) · Shopify (1db37c-48) via GoMarble · TikTok Shop via Cruva NCP (Medicinal Foods shop) · Week of Jun 8–14, 2026 · WoW = vs Jun 1–7.
+  </footer>
+
+</div>
+</body>
+</html>
